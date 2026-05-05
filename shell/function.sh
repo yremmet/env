@@ -2,10 +2,9 @@
 
 pathdir=$(dirname $0)
 
-if [ ! -f $pathdir/output.sh ]; then
-    curl --silent https://gist.github.com/yremmet/1a77ac70b1a24cb901e28233219c5663/raw -Lo $pathdir/output.sh
+if [ -f $pathdir/output.sh ]; then
+    . $pathdir/output.sh
 fi
-. $pathdir/output.sh
 
 
 function delete-tag() {
@@ -40,7 +39,7 @@ function get_website()
 	wget --limit-rate=200k --no-clobber --convert-links --random-wait -r -p -E -e robots=off -U mozilla $1 ; 
 }
 
-function wait(){
+function poll(){
     if [[ $1 == "-n" ]]; then
         sleep="$2"
         shift;

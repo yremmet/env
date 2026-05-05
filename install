@@ -51,7 +51,7 @@ pushd "$HOME" || exit
 popd || exit
 
 info "Copying zshrc"
-cp "$HOME/env/.zshrc" "$HOME/"
+cp "$HOME/env/dotfiles/.zshrc" "$HOME/"
 
 
 if [ "$type" == "macOS" ]; then
@@ -67,7 +67,7 @@ if [ "$type" == "macOS" ]; then
     readEnv lockmsg "LOCKMESSAGE"
     readEnv code "CODE"
     
-    if [ -d "$HOME/.hammerspoon" ]; then
+    if [ ! -d "$HOME/.hammerspoon" ]; then
         echo "Setup Hammerspoon"
         ln -s $HOME/env/mac/hammerspoon .hammerspoon
     fi

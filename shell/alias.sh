@@ -38,19 +38,16 @@ fi
 
 # KUBECTL
 if  [ -x "$(command -v kubectl)" ]; then
-  print "kubectl!!"
   alias k="kubectl"
   alias kg="kubectl get all -n"
   alias ka="kubectl get all -A"
   alias kl="kubectl logs"
   alias kd="kubectl describe"
-  alias kx="kubectl delete"
+  alias kdel="kubectl delete"
   alias ke="kubectl exec"
   alias kc="kubectl apply"
   alias kx="kubectl config use-context"
   alias kxs="kubectl config get-contexts"
-else 
-  echo "no kubectl"
 fi
 
 if [ -x "$(command -v 'zoxide')" ]; then

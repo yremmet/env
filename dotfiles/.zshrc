@@ -10,7 +10,7 @@ else
   export EDITOR='vim'
 fi
 export LANG=de_DE.UTF-8
-export DEV_PATH="~/DEV"
+export DEV_PATH="$HOME/dev"
 
 if [ $(uname) = "Darwin" ]; then
   plugins=(git docker docker-compose podman thefuck macos iterm2)
@@ -20,16 +20,16 @@ fi
 
 . $(brew --prefix asdf)/libexec/asdf.sh
 
-if [ -d "~/env/secrets/" ]; then
+if [ -d "$HOME/env/secrets/" ]; then
   for f in $(ls ~/env/secrets/); do
   . $f
   done
 fi
 
 [ -f ~/env/shell/index.sh  ] && source ~/env/shell/index.sh 
-[ -f ~/.asdf/plugins/java/set-java-home.zzh ] && source ~/.asdf/plugins/java/set-java-home.zsh
+[ -f ~/.asdf/plugins/java/set-java-home.zsh ] && source ~/.asdf/plugins/java/set-java-home.zsh
 
-eval "$(direnv hook zsh)"
+export PATH="/nix/var/nix/profiles/default/bin/:$HOME/.local/bin:$PATH"
 
-GO_PATH="~/dev/golang/"
-export PATH="$HOME/.local/bin:$PATH"
+# opencode
+export PATH=/Users/yremmet-zarotiadis/.opencode/bin:$PATH

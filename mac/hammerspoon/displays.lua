@@ -1,7 +1,7 @@
 inputDevice="Anker PowerConf C200"
 outputDevice="LG Ultra HD"
 headphones="Realtek USB2.0 Audio"
-interal=true
+internal=true
 function windowWatcher()
     l = hs.logger.new('display', 'debug')
     mainScreen = hs.screen.mainScreen()
