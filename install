@@ -1,150 +1,48 @@
 #!/bin/bash
+# Bootstrap this machine onto the Nix-managed environment.
+#
+#   macOS : Nix + nix-darwin + home-manager (+ nix-homebrew for casks/mas).
+#           Everything — CLI tools, runtimes, fonts, macOS defaults, dotfiles,
+#           VS Code, casks, App Store apps — is declared in the flake.
+#   Linux : nix-darwin is macOS-only, so the legacy imperative path is kept.
+#
+# Usage: ./install [host]      host = evoila (default) | sva
+#
+# Prerequisite on macOS: sign into the App Store first, or the `mas` App Store
+# apps (1Blocker, Magnet, AutoMute, ForkLift) will fail to install.
+set -eo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$REPO_DIR"
+
+if [ "$(uname)" != "Darwin" ]; then
+    echo "Non-macOS host — using the legacy setup path."
+    # shellcheck disable=SC1091
+    . setup/ubuntu
+    install
+    exit 0
+fi
+
+HOST="${1:-evoila}"
+
+# 1. Install Nix (official multi-user installer) if it isn't present yet.
+if ! command -v nix >/dev/null 2>&1; then
+    echo "Installing Nix…"
+    sh <(curl -L https://nixos.org/nix/install) --daemon
+fi
+
+# 2. Make nix available in this shell session.
 # shellcheck disable=SC1091
-source setup/environment
+[ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ] \
+    && . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
 
-if [[ ! -f ~/env/shell/output.sh || $(find "$HOME/env/shell/output.sh" -mtime +14 -print) ]]; then
-    curl --silent https://gist.github.com/yremmet/1a77ac70b1a24cb901e28233219c5663/raw -Lo ~/env/shell/output.sh
-fi
-# shellcheck disable=SC1091
-. $HOME/env/shell/output.sh
-
-header Check Envionment
-if [ ! -f "./env" ]; then
-    
-    warn "Env File does not exist. Name environment."
-    # shellcheck disable=SC2162
-    read env_name
-    if [ ! -f "./envs/$env_name" ]; then
-        fail "No pre configured environment found. Create new config and run again"
-        exit 1
-    else
-        cp "./envs/$env_name" ./env
-        ok "Environment ${env_name} found"
-    fi
+# 3. Build + activate the darwin configuration. nix-homebrew installs/adopts
+#    Homebrew during activation, so there is no separate `brew` bootstrap.
+if command -v darwin-rebuild >/dev/null 2>&1; then
+    sudo darwin-rebuild switch --flake ".#${HOST}"
+else
+    # First-time bootstrap, before darwin-rebuild exists on PATH.
+    sudo nix run github:nix-darwin/nix-darwin#darwin-rebuild -- switch --flake ".#${HOST}"
 fi
 
-info "Reading Environment File"
-readEnv type "TYPE"
-readEnv newHostname "HOSTNAME"
-
-# shellcheck disable=SC2154
-if [ "$type" == "ubuntu" ]; then
-  # shellcheck disable=SC1091
-  . setup/ubuntu
-  install
-fi
-
-pushd "$HOME" || exit
-    if [ ! -d "$HOME/.oh-my-zsh" ]; then
-        info "Installing zsh"
-        sh -c "$(curl -fsSL https://raw.github.com/robbyrussell/oh-my-zsh/master/tools/install.sh)"
-    else 
-        info "Oh My Zsh already installed"
-    fi
-
-    if  [ ! -x "$(command -v brew)" ]; then
-        info "Installing brew"
-        bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    else 
-        info "Brew already installed"
-    fi
-popd || exit
-
-info "Copying zshrc"
-cp "$HOME/env/dotfiles/.zshrc" "$HOME/"
-
-
-if [ "$type" == "macOS" ]; then
-    header "Install macOs"
-    # shellcheck disable=SC1091
-    . setup/brew
-    # shellcheck disable=SC1091
-    . setup/asdf
-
-    readEnv bundles "BUNDLES"
-    readEnv asdf "ASDF"
-    readEnv asdfversion "ASDF-VERSION"
-    readEnv lockmsg "LOCKMESSAGE"
-    readEnv code "CODE"
-    
-    if [ ! -d "$HOME/.hammerspoon" ]; then
-        echo "Setup Hammerspoon"
-        ln -s $HOME/env/mac/hammerspoon .hammerspoon
-    fi
-
-    header2 "Brew"
-    # shellcheck disable=SC2154 
-    for bundle in $bundles; do
-        echo "";
-        installBundle "$bundle"
-    done
-
-    header2 "Asdf"
-    # shellcheck disable=SC2154 
-    for lang in $asdf; do
-        echo "Installing ${lang}"
-        lang "$lang"
-        echo ""
-    done
-
-    # shellcheck disable=SC2206
-    asdfarr=($asdfversion)
-    
-    for (( i=0; i<${#asdfarr[@]} ; i+=2 )) ; do
-        echo "Installing ${asdfarr[i]}"
-        langVersion "${asdfarr[i]}" "${asdfarr[i+1]}"
-    done
-
-    header2 "Code"
-    # shellcheck disable=SC2154
-    for c in $code; do
-        code --install-extension $c
-    done
-
-    header2 "Setting UP Mac Configs"
-    # shellcheck disable=SC1091
-    . setup/mac
-    installHackFont
-    defaults write com.googlecode.iterm2.plist PrefsCustomFolder -string "$HOME/env/mac/iterm" 
-    setSaneDefaults
-    setupDock
-    setupLoginItems
-    currHostname=$(scutil --get HostName)
-    # shellcheck disable=SC2154
-    if [ "$currHostname" != "$newHostname" ]; then
-        info "Update Hostname"
-        sudo scutil --set HostName "${newHostname}"
-    fi
-    info "Update Lock Msg"
-    # shellcheck disable=SC2154
-    sudo defaults write /Library/Preferences/com.apple.loginwindow LoginwindowText "${lockmsg}"
-fi
-
-if [ "$type" == "ubuntu" ]; then
-    header "Setup Ubuntu"
-    # shellcheck disable=SC1091
-    . setup/brew
-    # shellcheck disable=SC1091
-    . setup/asdf
-
-    readEnv bundles "BUNDLES"
-    readEnv asdf "ASDF"
-    readEnv asdfversion "ASDF-VERSION"
-    
-    for bundle in $bundles; do
-        echo "";
-        installBundle "$bundle"
-    done
-
-    for lang in $asdf; do
-        lang "$lang"
-        echo ""
-    done
-
-    # shellcheck disable=SC2206
-    asdfarr=( $asdfversion )
-    for (( i=0; i<${#asdfarr[@]} ; i+=2 )) ; do
-        langVersion "${asdfarr[i]}" "${asdfarr[i+1]}"
-    done
-
-fi
+echo "Done. (Tip: first run only applies macOS defaults/login items once you're logged into the GUI session.)"

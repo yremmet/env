@@ -1,8 +1,11 @@
 # If you come from bash you might have to change your $PATH.
 
 export PATH=$HOME/env/bin:/usr/local/bin:/opt/homebrew/bin/:$PATH
-export PATH="${ASDF_DATA_DIR:-$HOME/.asdf}/shims:$PATH"
-export ZSH=$HOME/.oh-my-zsh
+# oh-my-zsh comes from Nix (home-manager symlink); store path is read-only so
+# point the cache at a writable dir.
+export ZSH="$HOME/.local/share/oh-my-zsh"
+export ZSH_CACHE_DIR="$HOME/.cache/oh-my-zsh"
+mkdir -p "$ZSH_CACHE_DIR"
 ZSH_THEME=""
 source $ZSH/oh-my-zsh.sh
 export STARSHIP_CONFIG="$HOME/env/dotfiles/.config/starship.toml"
@@ -21,8 +24,6 @@ else
   plugins=(git)
 fi
 
-[ -f $(brew --prefix asdf)/libexec/asdf.sh ] && . $(brew --prefix asdf)/libexec/asdf.sh
-
 if [ -d "$HOME/env/secrets/" ]; then
   for f in $(ls ~/env/secrets/); do
   . $f
@@ -30,8 +31,6 @@ if [ -d "$HOME/env/secrets/" ]; then
 fi
 
 [ -f ~/env/shell/index.sh  ] && source ~/env/shell/index.sh 
-[ -f ~/.asdf/plugins/java/set-java-home.zsh ] && source ~/.asdf/plugins/java/set-java-home.zsh
-
 export PATH="/nix/var/nix/profiles/default/bin/:$HOME/.local/bin:$PATH"
 
 # opencode

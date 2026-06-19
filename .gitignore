@@ -4,3 +4,4 @@ secrets/
 env
 Brewfile.lock.json
 output.sh
+result
